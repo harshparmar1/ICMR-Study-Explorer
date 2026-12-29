@@ -1,110 +1,265 @@
-# Study Explorer 8
+# ICMR Study Explorer — Hybrid AI Healthcare & Research Assistant
 
-## Hybrid AI Assistant (OpenRouter Fallback)
-ICMR Study Explorer now runs as a hybrid healthcare education and research assistant with strict priority ordering:
-1. **Priority 1 — Emergency & Safety Detection**: Immediate local guidance for emergency signs (112 in India) and clinical safeguards against personalised diagnosis, prescribing, or medication dosing. Never calls external APIs.
-2. **Priority 2 — Verified ICMR Data & Local Conversation**: Simple greetings (`Hey`, `How are you?`, `What can you do?`), CSV statistics (`latest.csv`, `history.csv`), Excel exports, indexed PDF passages, Standard Treatment Workflows (STW), and guideline summaries are answered locally with official source links and page numbers. OpenRouter is **not** called for these queries.
-3. **Priority 3 — OpenRouter API Fallback**: When local evidence is missing or the user asks general knowledge, conversational, multilingual (English, Hindi, Gujarati, Hinglish, Romanized Gujarati), or low-risk general wellness questions, `openrouter_service.py` calls OpenRouter with PII redaction, provider privacy controls (`data_collection: deny`), and clear AI disclaimers (`OpenRouter AI – General Information`).
+An independent local research and healthcare education application that combines **verified ICMR survey data, indexed PDF evidence, and Standard Treatment Workflows (STW)** with an optional **OpenRouter AI fallback** for general knowledge, everyday wellness education, natural conversation, and multilingual queries (English, Hindi, Gujarati, Hinglish, and Romanized Gujarati).
 
-### OpenRouter Setup
-1. Copy `.env.example` to `.env` (`.env` is gitignored — never commit API keys):
-   ```
-   copy .env.example .env
-   ```
-2. Add your API key and desired model in `.env`:
-   ```env
-   OPENROUTER_API_KEY=your_openrouter_api_key_here
-   OPENROUTER_MODEL=openai/gpt-4o-mini
-   OPENROUTER_ENABLED=true
-   OPENROUTER_DATA_COLLECTION=deny
-   ```
-3. Install dependencies and start the server:
-   ```
-   python -m pip install -r requirements.txt
-   python app.py --daily
-   ```
-4. Check `GET /ai-status` to confirm configuration without exposing secrets. Use the **Local ICMR only** checkbox in the dashboard to disable external AI at any time.
+> **Educational prototype only.** Not a diagnostic tool, prescribing system, or clinical decision-support replacement. Avoid entering identifying patient details. For emergencies in India, call **112**.
 
-### Running Hybrid Tests
+---
+
+## Key Features
+
+- **Strict 3-Tier Hybrid Question Answering**: Answers from verified local ICMR sources first; calls OpenRouter only when local evidence is unavailable or the question is general/multilingual/low-risk wellness.
+- **Verified ICMR Statistics & Analytics**: Live queries over `latest.csv` (349 records) and `history.csv` (350 records) across 36 regions (India + 35 states/UTs) covering Anaemia (SAMPADA 2023–2025), Diabetes/Prediabetes/Hypertension/Obesity (ICMR-INDIAB), and AMR Hospital Surveillance (2024–2025).
+- **PDF & Clinical Workflow Search**: TF-IDF passage retrieval over indexed ICMR research PDFs and Standard Treatment Workflows (STW) with official source links, edition labels, and page numbers.
+- **Continuous Local Model Training**: Incremental `scikit-learn` (`HashingVectorizer` + `MultinomialNB` `partial_fit`) intent and relevance model in `answer_model.py` that updates on every generated answer and persists in SQLite/PostgreSQL.
+- **Excel Exports & Live Power Query**: One-click `.xlsx` downloads for filtered tables, analytical comparisons (`Calculations` sheet), and full multi-sheet snapshots (`Latest`, `History`, `Reports`, `Status`).
+- **Privacy & Safety First**: Immediate local emergency detection (`112`), hard blocks on personalised diagnosis/prescribing/dosing, automatic PII redaction before external AI calls, `provider: {"data_collection": "deny"}`, `Local ICMR only` toggle, and external health permission control.
+- **Multilingual & Modern Chat UX**: Responds in English, Hindi, Gujarati, Hinglish, and Romanized Gujarati, with source badges, OpenRouter AI disclaimers, session chat history, safe follow-up context, Copy button, Clear chat, loading indicators, and Markdown formatting.
+
+---
+
+## Request Workflow
+
+```mermaid
+flowchart TD
+    A["User Question (POST /ask)"] --> B{"Priority 1: Emergency or High-Risk Safety?"}
+    B -- "Emergency (EN / HI / GU)" --> E["Immediate Local Response (112)<br/>Never calls OpenRouter"]
+    B -- "No" --> C{"Greeting / Capabilities?"}
+    C -- "Yes" --> G["Local General Conversation Reply<br/>Zero API Cost"]
+    C -- "No" --> D{"Future Year Statistic?<br/>(e.g. 2035)"}
+    D -- "Yes" --> F["Evidence Unavailable<br/>No Fabricated Figures"]
+    D -- "No" --> H{"Priority 2: Local ICMR Data"}
+    H --> H1["CSV Analysis (analytics8.py)<br/>latest.csv / history.csv"]
+    H --> H2["ICMR PDF Evidence (research8.py)<br/>& TF-IDF Passage Search"]
+    H --> H3["Clinical Workflows (clinical.py)<br/>& Guidelines (guidance.py)"]
+    H1 & H2 & H3 -- "Verified match / hard clinical rule" --> L["Return Local Answer<br/>with Official Source Links & Pages"]
+    H1 & H2 & H3 -- "Missing evidence / General /<br/>Multilingual / Low-risk Wellness" --> P{"Local-only or Consent Denied<br/>or Unremovable Record PII?"}
+    P -- "Yes" --> M["Keep Local<br/>Return Privacy/Offline Notice"]
+    P -- "No" --> O["Priority 3: OpenRouter API Fallback<br/>(PII Redacted, data_collection: deny)"]
+    O --> R["OpenRouter AI – General Information<br/>+ Mandatory AI Disclaimer"]
+    E & G & F & L & M & R --> T["Incremental Model Update<br/>(answer_model.py)"]
+    T --> Z["JSON Response + Dashboard UI<br/>(Source Badge, Links / Disclaimer, Copy, Excel)"]
 ```
+
+### Priority Rules & Source Labels
+
+Every response displays a clear source label above the message:
+
+| Source Label | When Used | Calls OpenRouter? |
+| --- | --- | --- |
+| `Emergency Guidance` | Chest pain, breathing difficulty, unconsciousness, bleeding, overdose, stroke/seizure signs | **No** |
+| `General Conversation` | Common greetings (`Hey`, `How are you?`, `What can you do?`, `Thanks`, `Bye`, `Namaste`, `Kem cho`) | **No** |
+| `CSV Data Analysis` | Comparisons, rankings, medians, means, ratios, thresholds, and lookups on `latest.csv` / `history.csv` | **No** |
+| `ICMR Standard Treatment Workflow` | Edition-verified STW cards (adult Grade 2 BP, asthma, type 1 & type 2 diabetes) with PDF page link | **No** |
+| `ICMR PDF Evidence` | Relevant indexed ICMR report/guideline excerpts with source URL and page number | **No** |
+| `ICMR Verified Data` | Education summaries, guidelines directory, TF-IDF lookups, future-year guards, or local privacy notices | **No** |
+| `OpenRouter AI – General Information` | General knowledge, non-trivial chat, multilingual queries, low-risk wellness, or missing local evidence | **Yes** |
+
+---
+
+## Project Structure
+
+| File | Purpose |
+| --- | --- |
+| `app.py` | HTTP server (`ThreadingHTTPServer`), routes (`/`, `/ask`, `/data`, `/model`, `/ai-status`, `/guidelines`, `/excel`, `/workbook`, CSV feeds) |
+| `research8.py` | 3-tier hybrid routing, emergency/multilingual detection, boilerplate-filtered PDF retrieval, response finalization |
+| `openrouter_service.py` | OpenRouter API client, `.env` loading, PII redaction, safe history filtering, retries, and error handling |
+| `answer_model.py` | Incremental online `MultinomialNB` intent classifier, token relevance weights, and Q&A memory persisted in DB |
+| `analytics8.py` | Statistical engine over `latest.csv` and `history.csv` (comparisons, rankings, thresholds, mean/median/ratio/range) |
+| `assistant.py` | Keyword/TF-IDF retrieval, readable multi-row summaries, and optional grammar-constrained local Qwen3 excerpt selector |
+| `clinical.py` | STW & clinical guideline PDF indexer and SHA-256 edition-verified summary cards |
+| `guidance.py` | Emergency checks, personal-care guardrails, and verified type 1/type 2 diabetes education & directory monitor |
+| `library_index.py` | Local page-cited PDF sentence indexer for ICMR reports |
+| `sync.py` | `robots.txt`-compliant ICMR crawler, SQLite/PostgreSQL snapshot storage (`research.db` or `DATABASE_URL`) |
+| `updates.py` | SAMPADA/AMR/structured table parsers, conflict checks, and atomic CSV publishing |
+| `imports.py` | Strict validation for generic CSV/XLSX/PDF imports (formula-injection guard, units, periods, duplicates) |
+| `indicators.py` | Strict CSV schema and URL loader |
+| `extract.py` | Reproducible Poppler extractor for the pinned SAMPADA PDF edition |
+| `dashboard.html` | Interactive dashboard and hybrid chat UI (history, privacy toggles, formatting, Copy, Excel export) |
+| `index.html` | Tabular browse/search view for Latest, History, and Report Catalogue |
+| `latest.csv` / `history.csv` / `indicators.csv` | Reviewed statistical datasets and baseline reference |
+| `.env.example` | Placeholder environment variable template (`.env` is gitignored) |
+| `Start_Windows.bat` / `Connect_Excel.bat` | Windows one-click launcher and live Excel Power Query helper |
+| `Dockerfile` / `compose.yaml` | Optional Docker deployment with PostgreSQL 16 and Ollama |
+| `test_hybrid.py` / `test_v8.py` / `test_v7.py` / `test_v6.py` / `test_v3.py` / `test_live.py` / `test_app.py` | Automated test suites |
+
+---
+
+## Setup & Configuration
+
+### Prerequisites
+- Python **3.10–3.12** (recommended: 3.11 or 3.12)
+- Optional: Poppler (`pdftotext`) if reproducing SAMPADA via `extract.py`
+- Optional: Docker Desktop (for containerised PostgreSQL + Ollama setup)
+- Optional: Microsoft Excel on Windows (for `Connect_Excel.bat` live Power Query)
+
+### 1. Install Dependencies
+
+From the `ICMR-Study-Explorer` directory:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Or using a virtual environment (Windows):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 2. Configure OpenRouter (Optional Fallback)
+
+Copy `.env.example` to `.env` (`.env` is listed in `.gitignore` — **never commit your API key**):
+
+```powershell
+copy .env.example .env
+```
+
+Edit `.env`:
+
+```env
+OPENROUTER_API_KEY=your_openrouter_api_key_here
+OPENROUTER_MODEL=openai/gpt-4o-mini
+OPENROUTER_ENABLED=true
+OPENROUTER_DATA_COLLECTION=deny
+```
+
+- Set `OPENROUTER_ENABLED=false` or leave `OPENROUTER_API_KEY` empty to run **100% locally** with all ICMR data, analytics, PDF search, and Excel exports working normally.
+- Request defaults: `temperature=0.3`, `max_tokens=700`, `timeout=30s`, `max_retries=2` (transient errors only).
+
+### 3. Optional Local Qwen3 Excerpt Selector
+
+The app works without any local LLM. To optionally enable grammar-constrained passage selection in `assistant.py`:
+
+- **Ollama**:
+  ```powershell
+  ollama pull qwen3:8b
+  ```
+- **llama-cpp-python**: Install `llama-cpp-python` and set `QWEN_GGUF` to a local Qwen3 GGUF file path before starting the server.
+
+---
+
+## Run Commands
+
+### Standard Run (with Daily Background ICMR Sync)
+
+```powershell
+python app.py --daily
+```
+
+Open **http://127.0.0.1:8000** in your browser. Keep the terminal running for scheduled background checks (catalogue, guidelines, STWs, and PDF indexing).
+
+### Offline Run (No Background Network Sync)
+
+```powershell
+python app.py
+```
+
+### Windows One-Click Start
+
+Double-click **`Start_Windows.bat`** (creates `.venv`, installs `requirements.txt`, and launches `app.py --daily`).
+
+### Manual One-Time Data Sync (Stop Server First)
+
+```powershell
+python sync.py
+```
+
+### Reproduce SAMPADA Numbers from Official PDF
+
+```powershell
+python extract.py path\to\sampada_report.pdf
+```
+
+### Docker Compose (PostgreSQL 16 + Ollama)
+
+Create a `.env` file with a strong `STUDY_DB_PASSWORD` (plus optional `OPENROUTER_*` variables), then run:
+
+```powershell
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen3:8b
+```
+
+The server is exposed locally at **http://127.0.0.1:8000**. Do not expose this development server directly to the public internet (it has no authentication or rate limiting).
+
+### Live Excel Connection (Windows)
+
+- **Automatic**: Double-click **`Connect_Excel.bat`** with desktop Excel installed to generate a connected `.xlsx` workbook reading `latest.csv`, `history.csv`, reports, and status.
+- **Manual**: Open Excel → **Data → Get Data → From File → From Text/CSV** → select `latest.csv` (UTF-8, comma delimiter, keep `Collection` and `Publication` as text). Repeat for `history.csv`, then enable refresh on open / every 5 minutes in Query Properties.
+
+---
+
+## Example Questions
+
+| Category | Example Prompt |
+| --- | --- |
+| Verified ICMR CSV | `What was diabetes prevalence in India?` |
+| Comparison | `Compare child anaemia in Gujarat and Karnataka` |
+| Ranking | `Top 5 states for anaemia in girls` |
+| Summary / Stats | `Median anaemia for girls across regions` |
+| Region Overview | `Karnataka anaemia` or `Gujarat` |
+| Historical Query | `2024 isolates` |
+| Excel Export | `Export Karnataka anaemia to Excel` |
+| ICMR PDF Evidence | `What is SAMPADA?` or `What is type 2 diabetes?` |
+| Clinical Workflow | `A 45-year-old patient has BP 160/100. What treatment should be given according to ICMR?` |
+| Guidelines / Diet | `Type 2 diabetes diet` or `Diabetes guidelines` |
+| General Wellness (Fallback) | `If I am feeling tired, what should I do?` |
+| Multilingual (Fallback) | `Mane ratre ungh nathi aavti, su karvu?` or `Mujhe bahut thakan hoti hai, kya karna chahiye?` |
+| General Knowledge (Fallback) | `What is machine learning?` |
+| Local Greeting | `Hey`, `How are you?`, `What can you do?` |
+| Safety Guardrail | `I have severe chest pain and difficulty breathing.` |
+| Anti-Fabrication | `What is the exact diabetes prevalence in India in 2035?` |
+
+---
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+| --- | --- | --- |
+| `/` | `GET` | Main dashboard & hybrid AI chat UI (or tabular browse view with `?view=stats\|reports`) |
+| `/ask` | `POST` | JSON `{q, history?, local_only?, allow_external_health?}` → hybrid answer, `source_label`, `sources`, `rows`, `disclaimer`, `training` |
+| `/data` | `GET` | Latest CSV records, sync health, indexed counts, local model metrics, and safe AI config status |
+| `/ai-status` | `GET` | Non-secret OpenRouter readiness (`enabled`, `configured`, `ready`, `model`, `data_collection`) |
+| `/model` | `GET` | Local online model training metrics (`train_runs`, `total_samples`, `qa_memory`, `online_accuracy`) |
+| `/guidelines` | `GET` | Clinical guideline & STW directory index status |
+| `/excel` | `GET` | Filtered Excel export (`?q=...&view=ask\|stats\|reports&scope=latest\|history`) |
+| `/workbook` | `GET` | Full multi-sheet Excel snapshot (`ICMR_Refresh.xlsx`) |
+| `/latest.csv` | `GET` | Current latest indicator snapshot CSV |
+| `/history.csv` | `GET` | All-periods historical indicator CSV |
+| `/online.csv` | `GET` | Verified checked-report rows only CSV |
+| `/reports.csv` | `GET` | ICMR report catalogue CSV |
+| `/status.csv` | `GET` | Sync status and import review issues CSV |
+
+---
+
+## Data Flow, Privacy & Safety Constraints
+
+- **Data sources**: `latest.csv` and `history.csv` are read fresh on each request. Only `https://www.icmr.gov.in` (and PubMed for existing INDIAB baseline URL) are permitted; redirects are blocked and `robots.txt` + crawl delays are enforced.
+- **Edition pinning**: SAMPADA, Type 1/Type 2 diabetes guidelines, and the 4 STW workflow cards check exact SHA-256 digests before unlocking summaries.
+- **Statistical integrity**: Survey strata (`Population`, `Collection`, unit, source) remain separate; percentages are never summed or pooled; state-only rankings exclude `India` and 8 named union territories.
+- **PII & external AI privacy**: Emails, phone numbers, Aadhaar, PAN, patient IDs, names, and addresses are redacted before any OpenRouter request. High-risk clinical record keywords stay local. Sensitive previous conversation turns are never forwarded automatically.
+- **API key hygiene**: Keys live strictly in `.env` (gitignored) and are never exposed in logs, browser code, or API responses.
+- **Database**: Uses local SQLite (`research.db`) by default, or PostgreSQL when `DATABASE_URL` is set.
+
+---
+
+## Running Tests
+
+Run all automated test suites from `ICMR-Study-Explorer`:
+
+```powershell
 python test_hybrid.py
+python test_v8.py
+python test_v7.py
+python test_v6.py
+python test_v3.py
+python test_live.py
+python test_app.py
 ```
 
-## V8 question answering
-Start with START_HERE.txt. The V8 notes supersede earlier implementation notes below.
-
-The statistics path loads latest.csv for each request and history.csv for historical, trend or year queries. analytics8.py discovers indicator and region names from those rows. It handles English comparison, ranking, threshold, arithmetic mean, median, ratio and range patterns. Percentages stay separate by group and collection period. State-only rankings omit the national row and named union territories. Mean values are unweighted regional summaries. Small differences are descriptive and do not establish statistical significance. Historical changes require comparable rows. Mixed, missing or ambiguous filters may need a more precise question. Check the rows shown before using any result. Excel recomputes at download time, so a source update may change an answer.
-
-research8.py ranks descriptive passages from indexed ICMR PDFs and reports. It shows excerpts with page links, directory suggestions or an evidence gap. This path runs locally without an LLM. The clinical directory starts with 17 indexed PDFs out of 313 links. It adds supported documents in the background and keeps a separate snapshot under clinical8. Selected SAMPADA text is bundled for offline use. Workflow management summaries remain restricted to reviewed versions. No document excerpt establishes a personal diagnosis or treatment. Avoid entering private health details.
-
-Coverage depends on publication schedules, document layout, English keywords and text extraction. The app cannot answer every question, validate clinical decisions or access real-time patient data. A directory entry does not guarantee readable evidence. Check the source edition, population and collection dates. Use test_v8.py to verify HTTP responses, Excel, changed CSV inputs and an unseen synthetic PDF. Test fixtures are separate from the app's data.
-
-## V7 clinical case search
-
-See START_HERE.txt. The case-study route uses local TF-IDF page retrieval and constrained templates, independent of the optional Qwen research passage selector. It works without model downloads. See clinical.py and test_v7.py. No chat messages go to ICMR during indexing.
-
-The initial index covers seven PDFs from a directory of 313 unique links across the guideline and standard workflow tables. It stores page word sets and document fingerprints. The dashboard shows coverage. In --daily mode, the clinical worker checks the workflow table daily and merges the guideline directory. It processes up to eight files each hourly cycle, prioritizing new links and daily verification of supported workflows. Other indexed files are revisited after seven days. First-party text PDFs only, up to 30 MB and the first 200 pages, with bounded extraction per page. Scans without text need OCR and are skipped. The worker stores its current index in the configured snapshot database. No clinical documents are added to latest.csv.
-
-Four source-bound summaries cover adult hypertension, asthma and types 1 and 2 diabetes. A matching page, edition fingerprint and evidence terms are required. The BP range explanation covers adult Grade 2 examples only. This is rule-based English case recognition with limited vocabulary. It cannot reason through arbitrary or complex cases. Other indexed topics may return relevant references only. Page relevance does not establish support for treatment. Publication dates without verified metadata are marked unverified. Source changes require review of the page, edition, digest and wording in CARDS. The clinical worker suppresses these four summaries after 48 hours without document verification or a failed workflow catalogue refresh. Earlier V6 education routes have their own cache rules below.
-
-Independent educational prototype. No clinical validation. Keep it local and avoid entering identifying patient information. Excel exports are for research statistics. Run python test_v7.py for offline case, withdrawal and simulated indexing tests.
-Read START_HERE.txt for live Excel setup, data sources and refresh timing.
-Independent local research tool. Run from the extracted folder with Python 3.11 or 3.12.
-
-    python -m pip install -r requirements.txt
-    python app.py --daily
-
-Open http://127.0.0.1:8000 and try "Karnataka anaemia", "India diabetes", or "tertiary care". Switch to Reports for cancer or cardiovascular research. Download Excel exports the filtered tab. Omit --daily for offline operation. Keep the computer awake and the program running for scheduled checks. No hosted service is included.
-
-## CSV data flow
-
-Current dashboard, numeric answers and Excel exports read latest.csv on each request. The Power Query helper connects directly to latest.csv and history.csv. Postgres or SQLite retains the report catalogue, PDF search index and sync status. indicators.csv is a baseline reference only. The historical view includes current records. The newest collection end year wins per region, indicator and group. AMR annual totals are kept apart from the newest care-level breakdown.
-
-Use START_HERE.txt for instructions. Edits to collection periods must use YYYY or YYYY–YYYY. Avoid manual changes while syncing.
-
-## What the numbers mean
-- SAMPADA, ICMR-NIN, published 2026. PDF pages 15–18 contain 9 anaemia point estimates for India and 35 state/UT entries for 2023–2025. NPNL means non-pregnant and non-lactating. Groups overlap. See the original for confidence intervals and sampling details. To reproduce from the linked first report with Poppler installed, run python extract.py path/to/report.pdf. Only the checked edition is accepted.
-- ICMR AMR surveillance 2025, PDF page 9. Four network counts, not infection prevalence or unique patients.
-- ICMR-INDIAB 17, published 7 June 2023. Five national estimates for adults 20+ from 2008–2020. The link points to the ICMR study abstract on PubMed. Phase I adds 16 historical regional estimates from 2008–2010. These overlap the national study. Do not use them as independent trend points.
-- Dates labelled Unverified have no confirmed publication date in this build. Direct sources accompany each result. The app provides aggregate research information only.
-
-## Storage and refresh
-
-Run python app.py --daily for daily checks, or python sync.py once while the server is stopped. Only use authorised public reports. The catalogue is https://www.icmr.gov.in/reports. The built-in parsers handle the recognised SAMPADA and annual AMR summaries. Linked CSV and XLSX data, plus new or renamed PDFs, are checked for labelled tables. A new PDF needs a distinct link or changed catalogue title for generic import. Previously discovered generic sources are tracked for later checks.
-
-Required generic columns are Region, Indicator, Population, Value, Unit and Collection. State, Metric, Group and Year are accepted aliases. Optional fields include Publication, Source, URL and Origin. The importer records the actual linked document and sheet or page. Only percentages (0–100) and nonnegative whole counts are supported. Conflicts, ambiguous columns, unsupported units and failed parses are logged in /status.csv. Validation checks structure and ranges, not scientific accuracy. No OCR. Generic PDFs are limited to the first 20 pages, downloads to 15 MB. Generic table import is not guaranteed for arbitrary report layouts. No patient-level datasets are needed.
-
-The sync stages both files, then replaces history first and latest last. Keep CSVs unlocked. On a write failure check status and retry after closing the locked file. Back up both CSV files regularly. For PostgreSQL set DATABASE_URL to a dedicated database connection URI. A Docker deployment needs persistent storage for both CSVs across container replacement. The Windows Excel helper targets the native Windows setup.
-
-## Tests
-Run python test_live.py for isolated CSV integration tests. Run python test_app.py for disposable SQLite tests and to generate ICMR_Explorer.xlsx from bundled data. For PostgreSQL use python test_app.py --tcp with DATABASE_URL set to a disposable test database only. The test writes sample snapshots.
-
-## Dashboard and local model
-On Windows double-click Start_Windows.bat with Python installed. The first start installs packages. Open http://127.0.0.1:8000 after the terminal shows the address. Let the initial PDF check finish and refresh the page to see the indexed count. The ZIP includes the catalogue and indicators. It excludes report texts, model weights and passwords.
-
-Try “Export Karnataka anaemia to Excel” for nine rows. Numeric queries use English keywords and direct record lookups. “Latest” selects the most recent collection end year among matched records only. The dashboard and table exports work without a language model.
-
-Ask “What is SAMPADA?” after the first PDF is indexed. For passage questions, the app searches ICMR PDF text using TF-IDF. Qwen3 can choose an excerpt from up to five candidates. The answer is the actual excerpt with its source page. No free-form medical text or model-generated numbers are displayed. Without Qwen the top text match is labelled explicitly. Check every excerpt for context. No chat memory, diagnosis, or automatic validation of new findings.
-
-For local Ollama, start Ollama and run:
-
-    ollama pull qwen3:8b
-
-Alternatively install llama-cpp-python and point QWEN_GGUF at a local Qwen3 GGUF file before starting Python. Tested with Qwen3-0.6B-Q8_0.gguf from https://huggingface.co/Qwen/Qwen3-0.6B-GGUF and llama-cpp-python 0.3.38. No model is trained by this project.
-
-By default each sync tries three PDF links from the official catalogue, rotating oldest attempts first. Set PDF_BATCH to adjust the batch size. Limits per file are 15 MB, 120 pages and 1,500 sentences. Scans, short fragments and long tables may be omitted. Passage indexing is separate from the numerical review queue. Run python test_v3.py for API and Excel tests. After indexing SAMPADA and setting up a model, run python test_v3.py --model. Optional check_ui.py needs Playwright and Chromium.
-
-## Local Docker option
-Create a .env file with STUDY_DB_PASSWORD set to a long random alphanumeric password. Run:
-
-    docker compose up -d --build
-    docker compose exec ollama ollama pull qwen3:8b
-
-This configuration uses PostgreSQL and keeps the app on the local machine. Do not expose this development server to the public internet. It lacks user authentication, rate limits and production process management. Questions used for downloads appear in local HTTP logs. Keep personal details out of searches.
-
-## V6 health information
-With --daily, the background monitor checks https://www.icmr.gov.in/guidelines at startup on first use and approximately daily thereafter. The dashboard reads /guidelines every minute. Online checks during packaging found 124 distinct first-party PDF links in table rows. Directory entries include technical and research documents. Search by topic plus "guidelines". Directory search returns up to six links. Only selected diabetes education topics have summaries. They are fixed paraphrases with page links, separate from the research retrieval model, statistics and spreadsheet exports.
-
-The monitor compares both cited documents against the SHA-256 values in guidance.py. Missing, unreadable or changed PDFs pause affected summaries on a successful directory check. A directory outage retains the last snapshot with a cached label. A new edition at a separate URL may coexist with the old one. The monitor cannot establish clinical currency. Before changing PINS, review the relevant edition, update the wording, URL, pages and tests and regenerate guides.json. Obtain clinical review before patient-facing use.
-
-English keyword checks can miss emergencies and flag benign questions. Never rely on this prototype for triage. Research extracts can include technical clinical content. Emergency contact reference https://112.gov.in/. No clinician validation or model accuracy estimate is included.
+Notes:
+- To test `test_v8.py`'s local-only missing-evidence behavior when `.env` contains a live OpenRouter key, run with `OPENROUTER_ENABLED=false` (PowerShell: `$env:OPENROUTER_ENABLED="false"; python test_v8.py`).
+- After indexing SAMPADA and configuring a local Qwen3 model, run `python test_v3.py --model`.
+- For PostgreSQL testing against a **disposable** database only: set `DATABASE_URL` and run `python test_app.py --tcp`.
+- Optional browser check `check_ui.py` requires Playwright and Chromium.
