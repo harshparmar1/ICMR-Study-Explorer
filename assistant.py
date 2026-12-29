@@ -41,13 +41,32 @@ def retrieve(q,stats,select):
     result=select(stats,cleaned)
     return result
 
+def _summarize_rows(result,display):
+    if not result:
+        return ''
+    if len(result)==1:
+        r=result[0]
+        return f'{r[0]} · {r[1]} · {r[2]} ({r[4]}): {display(r[3])}'
+    # Group concisely by (region, indicator, period) for a direct, readable answer.
+    from collections import defaultdict
+    grouped=defaultdict(list)
+    for r in result:
+        grouped[(r[0],r[1],r[4])].append(f'{r[2]}: {display(r[3])}')
+    lines=[]
+    for (region,metric,period),items in list(grouped.items())[:6]:
+        body='; '.join(items[:9])
+        if len(items)>9:
+            body+=f' (+{len(items)-9} more)'
+        lines.append(f'{metric} in {region} ({period}) — {body}')
+    if len(grouped)>6:
+        lines.append(f'({len(result)} total matching records across {len(grouped)} region/indicator groups.)')
+    return '\n'.join(lines)
+
 def answer(q,stats,docs,select,display):
     result=retrieve(q,stats,select)
     mode='Source lookup'
     if result:
-        r=result[0]
-        lead=f'{r[0]} · {r[1]} · {r[2]} · {r[4]}'
-        return dict(mode=mode,text=(f'{lead} — {display(r[3])}' if len(result)==1 else f'{len(result)} matching records. Review the populations and survey dates below.'),
+        return dict(mode=mode,text=_summarize_rows(result,display),
                     rows=[list(map(display,x[:-1]))+[x[-1]] for x in result],sources=[])
     if re.search(r'\b(dose|diagnose|prescribe|treat|medication|cure|treatment)\b',q,re.I):
         return dict(mode=mode,text='This tool only searches research data. It cannot provide clinical advice.',rows=[],sources=[])

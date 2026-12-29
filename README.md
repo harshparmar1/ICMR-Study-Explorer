@@ -1,5 +1,35 @@
 # Study Explorer 8
 
+## Hybrid AI Assistant (OpenRouter Fallback)
+ICMR Study Explorer now runs as a hybrid healthcare education and research assistant with strict priority ordering:
+1. **Priority 1 — Emergency & Safety Detection**: Immediate local guidance for emergency signs (112 in India) and clinical safeguards against personalised diagnosis, prescribing, or medication dosing. Never calls external APIs.
+2. **Priority 2 — Verified ICMR Data & Local Conversation**: Simple greetings (`Hey`, `How are you?`, `What can you do?`), CSV statistics (`latest.csv`, `history.csv`), Excel exports, indexed PDF passages, Standard Treatment Workflows (STW), and guideline summaries are answered locally with official source links and page numbers. OpenRouter is **not** called for these queries.
+3. **Priority 3 — OpenRouter API Fallback**: When local evidence is missing or the user asks general knowledge, conversational, multilingual (English, Hindi, Gujarati, Hinglish, Romanized Gujarati), or low-risk general wellness questions, `openrouter_service.py` calls OpenRouter with PII redaction, provider privacy controls (`data_collection: deny`), and clear AI disclaimers (`OpenRouter AI – General Information`).
+
+### OpenRouter Setup
+1. Copy `.env.example` to `.env` (`.env` is gitignored — never commit API keys):
+   ```
+   copy .env.example .env
+   ```
+2. Add your API key and desired model in `.env`:
+   ```env
+   OPENROUTER_API_KEY=your_openrouter_api_key_here
+   OPENROUTER_MODEL=openai/gpt-4o-mini
+   OPENROUTER_ENABLED=true
+   OPENROUTER_DATA_COLLECTION=deny
+   ```
+3. Install dependencies and start the server:
+   ```
+   python -m pip install -r requirements.txt
+   python app.py --daily
+   ```
+4. Check `GET /ai-status` to confirm configuration without exposing secrets. Use the **Local ICMR only** checkbox in the dashboard to disable external AI at any time.
+
+### Running Hybrid Tests
+```
+python test_hybrid.py
+```
+
 ## V8 question answering
 Start with START_HERE.txt. The V8 notes supersede earlier implementation notes below.
 

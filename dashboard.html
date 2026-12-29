@@ -7,22 +7,50 @@ nav{padding:18px 0}nav strong{font-size:20px;margin-right:auto}nav a{color:white
 h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1.4px}h2{font-size:20px}
 main{padding:30px 0}small,.muted{color:#4d6772}article{padding:24px;border:1px solid #d5e0e1;background:white;border-radius:16px;margin:18px 0}
 input,button,select,.action{background:white;border:1px solid #b9ccce;color:inherit;font:inherit;border-radius:9px;padding:10px 14px;max-width:100%}
-input{flex:1;min-width:190px}button,select{cursor:pointer}button:hover{border-color:#08716b}.action{background:#076e65;color:white;text-decoration:none;display:inline-block;border:0}
+input[type=checkbox]{flex:none;min-width:auto;padding:0;accent-color:#076e65}
+input:not([type=checkbox]){flex:1;min-width:190px}button,select{cursor:pointer}button:hover{border-color:#08716b}.action{background:#076e65;color:white;text-decoration:none;display:inline-block;border:0}
+.ghost{background:#f2f6f6;border:1px solid #c9d8da;font-size:13px;padding:6px 12px;border-radius:8px}
 .examples button{font-size:13px;padding:5px 12px;background:#eef8f6;border:0}.examples{margin:13px 0 0;gap:8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.grid article{margin:0;min-width:0}.bar{height:10px;border-radius:6px;background:#e7eeee;margin:5px 0 16px}.bar i{display:block;height:100%;background:#15847a;border-radius:6px}
 .label{display:flex;justify-content:space-between;gap:10px;font-size:14px}.scroll{overflow:auto;max-height:360px;margin:16px 0}
 table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:9px;border-bottom:1px solid #dfe9e9}th{position:sticky;top:0;background:#edf5f4}
-.reply{margin-top:16px;padding:15px;background:#f4f8f9;border-radius:10px}.reply b,.reply small{display:block;margin-bottom:8px}footer{margin:24px 0}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 12px;font-size:13px;color:#35515e}
+.controls label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.conversation{max-height:540px;overflow-y:auto;scroll-behavior:smooth;margin-top:10px;padding-right:4px}
+.reply{margin-top:14px;padding:15px 16px;background:#f4f8f9;border-radius:10px;border-left:4px solid #15847a}
+.reply.ai{border-left-color:#3a6ea5;background:#f4f7fb}
+.reply.emergency{border-left:5px solid #ac271c;background:#fdf3f2}
+.reply-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#dff1ee;color:#085c55}
+.badge.ai{background:#e2ecf8;color:#204d7c}
+.badge.chat{background:#e9eef0;color:#35515e}
+.badge.emergency{background:#fae0de;color:#991f17}
+.disclaimer{font-size:12.5px;padding:6px 10px;background:#eef3fa;border-radius:6px;color:#284a6d;margin:6px 0 10px}
+.reply-body p{margin:0 0 8px}.reply-body ul{margin:4px 0 10px 20px;padding:0}.reply-body h4{margin:10px 0 4px;font-size:14.5px;color:#123745}
+.sources{margin-top:8px;font-size:13.5px}.sources div{margin-top:3px}
+.loading{color:#086965;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+footer{margin:24px 0}
 @media(max-width:780px){.grid{grid-template-columns:1fr}article{padding:16px}nav{gap:10px}nav strong{width:100%}form{gap:6px}}
 </style>
 <header><nav><strong>Study Explorer</strong><a href="/?view=stats">Latest</a><a href="/?view=stats&scope=history">History</a><a href="/?view=reports">Report catalogue ↗</a></nav></header>
 <main><h1>Explore ICMR research</h1><p class="muted" id="status">Loading local records…</p>
 <section class="row"><a class="action" href="/workbook">Download Excel snapshot ↓</a><a href="/latest.csv">Latest CSV</a><a href="/online.csv">Checked reports only</a><a href="/history.csv">All periods CSV</a></section>
 <small>Excel · Data → From Text/CSV → latest.csv · Enable periodic refresh in query properties.</small>
-<article><h2>Health information &amp; research</h2><p class="muted">Compare survey results, rank regions or ask about ICMR publications. Educational use only. No personal diagnosis or prescribing. Avoid sharing personal details. For emergencies in India call 112.</p><details><summary id="guide">ICMR guideline directory</summary><div id="directory" style="max-height:220px;overflow:auto"></div></details><br>
-<form><input aria-label="Question" placeholder="Ask a question about the data or an ICMR document" maxlength="160" required><button class="action">Ask</button></form>
-<div class="examples row"><button>Compare child anaemia in Gujarat and Karnataka</button><button>Top 5 states for anaemia in girls</button><button>What is type 2 diabetes?</button><button>ICMR case study — adult BP 160/100. What is the general management?</button><button>Asthma management</button><button>Type 2 diabetes diet</button><button>Type 1 diabetes lifestyle</button><button>Diabetes guidelines</button><button>Export Karnataka anaemia to Excel</button><button>India diabetes</button><button>What is SAMPADA?</button></div>
-<div id="conversation" aria-live="polite"></div></article>
+<article><h2>Hybrid AI Health &amp; Research Assistant</h2>
+<p class="muted">Prioritizes verified ICMR data, PDF passages, and workflows first. Uses OpenRouter AI only as a fallback for general questions, multilingual queries, or missing local evidence. Educational use only. Avoid sharing personal details. For emergencies in India call 112.</p>
+<div class="row" style="justify-content:space-between;gap:8px;margin-bottom:8px">
+  <small id="model-status">Model status: loading…</small>
+  <small id="ai-status">AI fallback: checking…</small>
+</div>
+<details><summary id="guide">ICMR guideline directory</summary><div id="directory" style="max-height:220px;overflow:auto"></div></details><br>
+<form id="ask-form"><input id="q-input" aria-label="Question" placeholder="Ask in English, Hindi, Gujarati, or Hinglish…" maxlength="300" required><button class="action" id="ask-btn">Ask</button><button type="button" class="ghost" id="clear-chat">Clear chat</button></form>
+<div class="controls">
+  <label><input type="checkbox" id="local-only"> Local ICMR only (disable external AI)</label>
+  <label><input type="checkbox" id="allow-health" checked> Allow OpenRouter for low-risk general health questions (PII removed)</label>
+</div>
+<div class="examples row"><button>What was diabetes prevalence in India?</button><button>Compare child anaemia in Gujarat and Karnataka</button><button>Top 5 states for anaemia in girls</button><button>A 45-year-old patient has BP 160/100. What treatment should be given according to ICMR?</button><button>Type 2 diabetes diet</button><button>If I am feeling tired, what should I do?</button><button>Mane ratre ungh nathi aavti, su karvu?</button><button>What is machine learning?</button><button>Export Karnataka anaemia to Excel</button><button>What is SAMPADA?</button><button>Hey</button></div>
+<div id="conversation" class="conversation" aria-live="polite"></div></article>
 <article><h2>Latest figures</h2><label>Indicator <select id="indicator"></select></label>
 <div class="scroll"><table><thead><tr><th>Region</th><th>Group</th><th>Value</th><th>Collection</th><th>Source</th></tr></thead><tbody id="results"></tbody></table></div>
 <a href="/status.csv">Check import issues</a></article>
@@ -30,13 +58,165 @@ table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{p
 <small>NPNL indicates non-pregnant, non-lactating women. Some groups overlap.</small><p><a id="source">Open survey ↗</a></p></article>
 <article><h2>National metabolic health</h2><p class="muted"><span id="metabolic"></span></p><div id="national"></div><a href="https://pubmed.ncbi.nlm.nih.gov/37301218/">Open study ↗</a>
 <hr style="margin:24px 0;border:0;border-top:1px solid #dae5e5"><h2>Hospital surveillance</h2><p class="muted"><span id="network"></span></p><div id="hospital"></div><p>Counts refer to isolates, not unique patients.</p><a id="amr">Open surveillance report ↗</a></article></div>
-<footer class="muted">Independent research tool · Historical statistics and general education · No personal medical advice. Each question is searched independently. Check the linked source before using a result.</footer></main>
+<footer class="muted">Independent research tool · Verified ICMR statistics with optional OpenRouter AI fallback · No personal diagnosis or prescribing. Sensitive conversations are never sent automatically.</footer></main>
 <script>
 const $=s=>document.querySelector(s);
-function add(parent,tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;parent.append(e);return e}
+const STORE_KEY='icmr_hybrid_chat_v1';
+let sessionHistory=[];
+
+function add(parent,tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
 function bars(parent,rows,field){parent.replaceChildren();for(const r of rows){let line=add(parent,'div','','label');add(line,'span',r[field]);add(line,'b',(100*r[3]).toFixed(1)+'%');add(add(parent,'div','','bar'),'i').style.width=r[3]*100+'%'}}
+
+function badgeClass(label){
+  const l=(label||'').toLowerCase();
+  if(l.includes('emergency'))return 'badge emergency';
+  if(l.includes('openrouter'))return 'badge ai';
+  if(l.includes('conversation'))return 'badge chat';
+  return 'badge';
+}
+
+function appendInlineBold(el,text){
+  const parts=text.split(/(\*\*[^*]+\*\*)/g);
+  for(const p of parts){
+    if(p.startsWith('**')&&p.endsWith('**')&&p.length>4){
+      add(el,'strong',p.slice(2,-2));
+    }else if(p){
+      el.append(document.createTextNode(p));
+    }
+  }
+}
+
+function renderFormattedText(parent,text){
+  parent.replaceChildren();
+  const lines=(text||'').split(/\r?\n/);
+  let list=null;
+  for(const raw of lines){
+    const line=raw.trim();
+    if(!line){list=null;continue;}
+    if(/^#{1,4}\s+/.test(line)){
+      list=null;
+      const h=add(parent,'h4','');
+      appendInlineBold(h,line.replace(/^#{1,4}\s+/,''));
+    }else if(/^[-*•]\s+/.test(line)){
+      if(!list)list=add(parent,'ul','');
+      const li=add(list,'li','');
+      appendInlineBold(li,line.replace(/^[-*•]\s+/,''));
+    }else if(/^\d+\.\s+/.test(line)){
+      if(!list)list=add(parent,'ul','');
+      const li=add(list,'li','');
+      appendInlineBold(li,line.replace(/^\d+\.\s+/,''));
+    }else{
+      list=null;
+      const p=add(parent,'p','');
+      appendInlineBold(p,line);
+    }
+  }
+}
+
+function saveSession(){
+  try{sessionStorage.setItem(STORE_KEY,JSON.stringify(sessionHistory.slice(-24)));}catch{}
+}
+
+function renderEntry(item,save=false){
+  const conv=$('#conversation');
+  const d=item.response;
+  const label=d.source_label||d.mode||'ICMR Verified Data';
+  const box=add(conv,'div','','reply');
+  if(label.toLowerCase().includes('emergency')){box.className='reply emergency';box.setAttribute('role','alert');}
+  else if(d.used_openrouter){box.className='reply ai';}
+
+  const head=add(box,'div','','reply-head');
+  const left=add(head,'div','');
+  add(left,'span',label,badgeClass(label));
+  const copyBtn=add(head,'button','Copy','ghost');
+  copyBtn.type='button';
+  copyBtn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(d.text||'');copyBtn.textContent='Copied';setTimeout(()=>copyBtn.textContent='Copy',1500);}
+    catch{copyBtn.textContent='Failed';setTimeout(()=>copyBtn.textContent='Copy',1500);}
+  };
+
+  add(box,'b',item.q).style.display='block';
+  const meta=add(box,'small',d.mode+(d.privacy_redacted?` · ${d.privacy_redacted} personal detail(s) redacted`:''));
+  meta.style.display='block';meta.style.marginBottom='6px';
+
+  if(d.disclaimer){add(box,'div',d.disclaimer,'disclaimer');}
+  const body=add(box,'div','','reply-body');
+  renderFormattedText(body,d.text||'');
+
+  if(Array.isArray(d.sources)&&d.sources.length){
+    const srcWrap=add(box,'div','','sources');
+    for(const [title,url,page] of d.sources){
+      const row=add(srcWrap,'div','');
+      const a=add(row,'a',title+(page?' · PDF p. '+page:''));
+      a.href=url+(page?'#page='+page:'');
+      a.target='_blank';a.rel='noopener noreferrer';
+    }
+  }
+
+  if(Array.isArray(d.rows)&&d.rows.length){
+    const wrap=add(add(box,'div','','scroll'),'table');
+    let line=add(wrap,'tr');
+    for(const h of ['Region','Indicator','Group','Value','Collection','Published','Source'])add(line,'th',h);
+    for(const r of d.rows){
+      line=add(wrap,'tr');
+      for(const v of r.slice(0,6))add(line,'td',v);
+      const td=add(line,'td','');
+      if(r[7]){const a=add(td,'a',r[6]||'Source');a.href=r[7];a.target='_blank';a.rel='noopener noreferrer';}
+      else{td.textContent=r[6]||'';}
+    }
+    const dl=add(box,'a','Download '+d.rows.length+' rows as Excel ↓','action');
+    dl.href='/excel?view=ask&scope='+encodeURIComponent(d.scope||'latest')+'&q='+encodeURIComponent(item.q);
+  }
+
+  if(save){
+    sessionHistory.push(item);
+    saveSession();
+  }
+  conv.scrollTo({top:conv.scrollHeight,behavior:'smooth'});
+}
+
+function loadSession(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(STORE_KEY)||'[]');
+    if(Array.isArray(saved)){
+      sessionHistory=saved;
+      for(const item of saved)renderEntry(item,false);
+    }
+  }catch{}
+}
+
+function safeHistoryForApi(){
+  return sessionHistory.slice(-4).flatMap(item=>{
+    const d=item.response||{};
+    if(d.sensitive)return [];
+    return [
+      {role:'user',content:item.q,sensitive:false},
+      {role:'assistant',content:(d.text||'').slice(0,400),sensitive:false}
+    ];
+  });
+}
+
+function updateModelBadge(m){
+  if(!m)return;
+  const acc=m.online_accuracy!==null?` · online accuracy ${(m.online_accuracy*100).toFixed(0)}%`:'';
+  $('#model-status').textContent=`Local model trained ${m.train_runs} times · ${m.total_samples} samples${acc}`;
+}
+
+function updateAiBadge(ai){
+  if(!ai)return;
+  const localOnly=$('#local-only').checked;
+  if(localOnly)$('#ai-status').textContent='AI fallback: paused (Local ICMR only)';
+  else if(ai.ready)$('#ai-status').textContent=`AI fallback: OpenRouter ready (${ai.model})`;
+  else if(!ai.enabled)$('#ai-status').textContent='AI fallback: disabled in config';
+  else $('#ai-status').textContent='AI fallback: missing API key (local ICMR active)';
+}
+
+let lastAiStatus=null;
 function refresh(){return fetch('/data',{cache:'no-store'}).then(r=>r.json()).then(d=>{
 $('#status').textContent=d.health+' · '+d.stats.length+' latest records · '+d.docs+' report links · '+d.indexed+' PDFs searchable by passage · '+(d.checked?'Catalogue checked '+new Date(d.checked).toLocaleDateString():'Bundled catalogue · 27 Dec 2026');
+updateModelBadge(d.model);
+lastAiStatus=d.ai;
+updateAiBadge(d.ai);
 const origin=r=>d.verified.includes(r[7])?'Checked report':'Stored data';
 const metrics=$('#indicator'), saved=metrics.value;
 metrics.replaceChildren();
@@ -60,30 +240,61 @@ const national=d.stats.filter(r=>r[0]==='India' && r[2]==='Adults 20+' && r[6].s
 bars($('#national'),national,1);$('#metabolic').textContent='ICMR-INDIAB · '+[...new Set(national.map(r=>r[4]))].join(', ')+' · Adults 20+ · Stored data';
 for(let r of d.stats.filter(r=>r[1]==='Culture-positive isolates' && r[6].startsWith('AMR surveillance'))){add($('#hospital'),'p',r[2]+' · '+r[3].toLocaleString('en-IN')+' isolates');$('#amr').href=r[7];$('#network').textContent='AMR network · '+r[4]+' · '+origin(r)}
 }).catch(()=>$('#status').textContent='Could not load records. Check the local server.');}
+
 async function guides(){
  try{
  const d=await (await fetch('/guidelines',{cache:'no-store'})).json();
  $('#guide').textContent='Clinical index · '+d.status;
  const list=$('#directory');list.replaceChildren();
- for(const [url,title] of Object.entries(d.docs))add(add(list,'div'),'a',title).href=url;
+ for(const [url,title] of Object.entries(d.docs)){const a=add(add(list,'div'),'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
  }catch{$('#guide').textContent='Guideline directory unavailable'}
 }
+
+loadSession();
 guides();setInterval(guides,60000);
 refresh();setInterval(refresh,60000);
-const form=$('form'),input=$('input');
+
+$('#local-only').onchange=()=>updateAiBadge(lastAiStatus);
+$('#clear-chat').onclick=()=>{
+  sessionHistory=[];
+  try{sessionStorage.removeItem(STORE_KEY);}catch{}
+  $('#conversation').replaceChildren();
+};
+
+const form=$('#ask-form'),input=$('#q-input'),askBtn=$('#ask-btn');
 for(let b of document.querySelectorAll('.examples button'))b.onclick=()=>{input.value=b.textContent;form.requestSubmit()};
+
 form.onsubmit=async e=>{
  e.preventDefault();const q=input.value.trim();if(!q)return;
- const box=add($('#conversation'),'div','','reply');add(box,'b',q);input.value='';
- const tag=add(box,'small','Searching local evidence…');
- try{const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});if(!response.ok)throw Error();
- const d=await response.json();tag.textContent=d.mode;add(box,'p',d.text).style.whiteSpace='pre-line';
- if(d.mode==='Possible emergency'){box.style.borderLeft='5px solid #ac271c';box.setAttribute('role','alert')}
- for(const [title,url,page] of d.sources)add(add(box,'div'),'a',title+(page?' · PDF p. '+page:'')).href=url+(page?'#page='+page:'');
- if(d.rows.length){let table=add(add(box,'div','','scroll'),'table');let line=add(table,'tr');
- for(let h of ['Region','Indicator','Group','Value','Collection','Published','Source'])add(line,'th',h);
- for(let r of d.rows){line=add(table,'tr');for(let v of r.slice(0,6))add(line,'td',v);add(add(line,'td'),'a',r[6]).href=r[7]}
- add(box,'a','Download '+d.rows.length+' rows as Excel ↓','action').href='/excel?view=ask&scope='+d.scope+'&q='+encodeURIComponent(q)}
- }catch{tag.textContent='Search failed. Please retry.'}
+ input.value='';askBtn.disabled=true;
+ const conv=$('#conversation');
+ const pending=add(conv,'div','','reply');
+ add(pending,'b',q).style.display='block';
+ add(pending,'small','Checking ICMR data and preparing response…','loading');
+ conv.scrollTo({top:conv.scrollHeight,behavior:'smooth'});
+ try{
+   const response=await fetch('/ask',{
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({
+       q,
+       history:safeHistoryForApi(),
+       local_only:$('#local-only').checked,
+       allow_external_health:$('#allow-health').checked
+     })
+   });
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const d=await response.json();
+   pending.remove();
+   renderEntry({q,response:d},true);
+   if(d.training)updateModelBadge(d.training);
+ }catch{
+   pending.replaceChildren();
+   add(pending,'b',q).style.display='block';
+   add(pending,'small','Could not reach the local server. Please check that app.py is running and try again.');
+ }finally{
+   askBtn.disabled=false;
+   input.focus();
+ }
 };
 </script></html>

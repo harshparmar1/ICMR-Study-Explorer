@@ -121,16 +121,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         try:
             length=int(self.headers.get('Content-Length','0'))
-            if not 0<length<=4096: raise ValueError
-            q=json.loads(self.rfile.read(length))['q']
-            if not isinstance(q,str) or not 0<len(q.strip())<=160: raise ValueError
+            if not 0<length<=16384: raise ValueError
+            body=json.loads(self.rfile.read(length))
+            q=body['q']
+            if not isinstance(q,str) or not 0<len(q.strip())<=300: raise ValueError
+            history=body.get('history') if isinstance(body.get('history'),list) else []
+            local_only=bool(body.get('local_only',False))
+            allow_external_health=bool(body.get('allow_external_health',True))
         except (KeyError,TypeError,ValueError):
             return self.send_error(400)
         scope='history' if re.search(r'(?i)historical|history|trend|over time|change|20[0-9]{2}',q) else 'latest'
         from research8 import respond
-        payload=respond(q,scope,records,select,display,seed,status)
+        payload=respond(
+            q,scope,records,select,display,seed,status,
+            history=history,
+            local_only=local_only,
+            allow_external_health=allow_external_health,
+        )
         payload['scope']=scope
-        if payload['mode'] in ('Source lookup','Text search · Qwen unavailable','Qwen3 · selected excerpt'): payload['mode']+=' · '+status()
+        if payload['mode'] in ('Source lookup','Text search · Qwen unavailable','Qwen3 · selected excerpt'):
+            payload['mode']+=' · '+status()
         self.send_bytes(json.dumps(payload).encode(),'application/json')
 
     def send_bytes(self,b,mime):
@@ -169,12 +179,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Length',str(len(content)))
             self.end_headers()
             return self.wfile.write(content)
+        if url.path=='/ai-status':
+            import openrouter_service
+            return self.send_bytes(json.dumps(openrouter_service.config_status()).encode(),'application/json')
+        if url.path=='/model':
+            import answer_model
+            return self.send_bytes(json.dumps(answer_model.metrics()).encode(),'application/json')
         if url.path=='/data':
+            import answer_model
+            import openrouter_service
             stats=records()
 
             docs=snapshot('catalogue') or seed
             idx=snapshot('pdf_index') or {}
-            payload=dict(stats=stats,verified=(snapshot('published') or {}).get('verified',[]),units=['percent' if isinstance(r[3],float) else 'count' for r in stats],health=status(),docs=len(docs),indexed=sum(bool(idx.get(d[2],{}).get('text')) and idx[d[2]].get('ok',False) for d in docs),checked=snapshot('checked'))
+            payload=dict(stats=stats,verified=(snapshot('published') or {}).get('verified',[]),units=['percent' if isinstance(r[3],float) else 'count' for r in stats],health=status(),docs=len(docs),indexed=sum(bool(idx.get(d[2],{}).get('text')) and idx[d[2]].get('ok',False) for d in docs),checked=snapshot('checked'),model=answer_model.metrics(),ai=openrouter_service.config_status())
             return self.send_bytes(json.dumps(payload).encode(),'application/json')
         if url.path not in ('/','/excel'): return self.send_error(404)
         args=parse_qs(url.query)

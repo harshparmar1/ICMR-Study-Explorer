@@ -14,8 +14,7 @@ def analyse(question,rows):
     q=re.sub(r'\b(?:boys and girls|girls and boys)\b','girls boys',q)
     q=re.sub(r'\b(national|nationwide|indian)\b','india',q)
     def has(expr):return re.search(r'\b(?:'+expr+r')\b',q)
-    if has(r'my|i|symptoms?|case|pain|diagnos\w*|emergency|patient|medication|treatment|prescri\w*|dose|causes?|why|prevent\w*|diet|guidelines?|manage\w*|risk factors?|explain|define|cure|what should|how to'):return
-    if not has(r'compar\w*|calculate|difference|gap|versus|vs|higher|lower|more|less|highest|lowest|top|bottom|rank\w*|average|mean|median|minimum|maximum|range|prevalence|rates?|percentage\w*|show|list|export|excel|how many|how common|above|below|greater|which state\w*|statistics|figures|ratio|trend\w*|change|total|data'):return
+    if has(r'my|i|symptoms?|case|pain|diagnos\w*|emergency|patient|medication|treatment|prescri\w*|dose|causes?|why|prevent\w*|diet|lifestyle|nutrition|exercise|food|eat\w*|guidelines?|manage\w*|risk factors?|explain|define|cure|what should|how to|type ?1|type ?2'):return
     def matches(i):
         found=[]
         for name in dict.fromkeys(r[i] for r in rows):
@@ -26,7 +25,41 @@ def analyse(question,rows):
     metrics=matches(1)
     if not metrics and has('obesity'):metrics=[x for x in dict.fromkeys(r[1] for r in rows) if 'obesity' in x.lower()]
     if not metrics and has('isolates?'):metrics=[x for x in dict.fromkeys(r[1] for r in rows) if 'isolate' in x.lower()]
+    if not metrics and has('hospitals?'):metrics=[x for x in dict.fromkeys(r[1] for r in rows) if 'hospital' in x.lower()]
     if not metrics and has('anaemic|anemic'):metrics=['Anaemia']
+    if not metrics and not regions:
+        if has(r'overview|summary|what data|available (?:data|indicators|metrics|regions|states)'):
+            all_metrics=list(dict.fromkeys(r[1] for r in rows))
+            all_regions=list(dict.fromkeys(r[0] for r in rows))
+            periods=sorted(set(r[4] for r in rows))
+            return dict(
+                rows=[],
+                calculations=[],
+                text=(
+                    f'Loaded dataset contains {len(rows)} records across {len(all_regions)} regions '
+                    f'(India plus {len(all_regions)-1} states/UTs) covering periods {", ".join(periods)}.\n'
+                    f'Available indicators: {", ".join(all_metrics)}.'
+                ),
+            )
+        return
+    if not has(r'compar\w*|calculate|difference|gap|versus|vs|higher|lower|more|less|highest|lowest|top|bottom|rank\w*|average|mean|median|minimum|maximum|range|prevalence|rates?|percentage\w*|show|list|export|excel|how many|how common|above|below|greater|which state\w*|statistics|figures|ratio|trend\w*|change|total|data|summary|overview'):
+        if not (regions or metrics):
+            return
+        if has(r'what is|what are|tell me about') and not metrics:
+            return
+        if has(r'what is|what are') and len(metrics)==1 and not regions and not has(r'prevalence|rate|percentage|india'):
+            return
+    if not metrics and regions:
+        # Region-only query (e.g. "Gujarat" or "Summary of Kerala"): summarize all records for that region.
+        region_rows=[r for r in rows if r[0] in regions]
+        if not region_rows:
+            return
+        grouped=defaultdict(list)
+        for r in region_rows:
+            val=f'{Decimal(str(r[3]))*100:.1f}%' if isinstance(r[3],float) else f'{r[3]:,}'
+            grouped[(r[0],r[1],r[4])].append(f'{r[2]}: {val}')
+        lines=[f'{m} in {reg} ({p}) — '+'; '.join(vs[:9]) for (reg,m,p),vs in list(grouped.items())[:8]]
+        return dict(rows=region_rows,text='\n'.join(lines),calculations=[])
     if not metrics:return
     if has('malaria|cancer|tuberculosis|dengue|covid|asthma|hiv') and not any(clean(x) in ('malaria','cancer','tuberculosis','dengue','covid','asthma','hiv') for x in metrics):return
     if has('difference|versus|vs') and len(regions)==1 and len(metrics)==1 and not has('girls|boys|men|women|urban|rural|tertiary|secondary|change|historical|periods|years|months'):
@@ -118,9 +151,24 @@ def analyse(question,rows):
             lines.append(f'{label} — {a[dim]} {fmt(av)} vs {b[dim]} {fmt(bv)}. '+(f'Ratio {diff:.2f}' if unit=='ratio' else f'{a[dim]} is {abs(diff):.1f} {unit} '+('higher' if diff>0 else 'lower') if diff else 'Equal values.'))
             calc.append([label,a[dim]+' vs '+b[dim],float(diff),unit])
         output.extend(items)
+    def fmt_val(r):
+        is_pct=isinstance(r[3],float)
+        v=Decimal(str(r[3]))*(100 if is_pct else 1)
+        return (f'{v:.1f}' if is_pct else f'{v:,.2f}'.rstrip('0').rstrip('.'))+('%' if is_pct else '')
     if not lines:
-        if compare and not threshold:lines=['No unique matched pair. Choose two comparable regions, indicators or groups. Available rows are shown below.']
+        if compare and not threshold:
+            lines=['No unique matched pair. Choose two comparable regions, indicators or groups. Available rows are shown below.']
         elif len(output)==1:
-            r=output[0];lines=[f'{r[0]} · {r[1]} · {r[2]} · {r[4]} — {fmt(number(r))}']
-        else:lines=[f'{len(output)} matching observations across {len(set(r[0] for r in output))} regions.']
+            r=output[0]
+            lines=[f'{r[0]} · {r[1]} · {r[2]} · {r[4]} — {fmt_val(r)}']
+        else:
+            grouped=defaultdict(list)
+            for r in output:
+                grouped[(r[0],r[1],r[4])].append(f'{r[2]}: {fmt_val(r)}')
+            for (reg,met,per),vs in list(grouped.items())[:6]:
+                body='; '.join(vs[:9])
+                if len(vs)>9:body+=f' (+{len(vs)-9} more)'
+                lines.append(f'{met} in {reg} ({per}) — {body}')
+            if len(grouped)>6:
+                lines.append(f'({len(output)} matching observations across {len(set(r[0] for r in output))} regions.)')
     return dict(rows=output,text='\n'.join(lines),calculations=calc)
