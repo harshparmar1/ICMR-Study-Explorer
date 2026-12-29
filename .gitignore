@@ -1,0 +1,11 @@
+*.db
+*.xlsx
+__pycache__/
+.env
+.venv/
+
+.venv/
+*.gguf
+sampada_review.csv
+
+*.csv.tmp

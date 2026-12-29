@@ -1,0 +1,31 @@
+services:
+  explorer:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql://study:${STUDY_DB_PASSWORD:?Set STUDY_DB_PASSWORD}@database/study
+      OLLAMA_URL: http://ollama:11434
+    depends_on:
+      database:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: study
+      POSTGRES_PASSWORD: ${STUDY_DB_PASSWORD}
+    volumes:
+      - records:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U study"]
+      interval: 4s
+      retries: 12
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - models:/root/.ollama
+volumes:
+  records:
+  models:

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Explorer · {title}</title>
+<style>
+body{{font:16px/1.5 system-ui;background:#eff5f5;color:#16364a;margin:4vw auto;width:92%;max-width:1280px}}
+a{{color:#00665e}} nav,section{{display:flex;align-items:center;gap:20px;flex-wrap:wrap}}nav{{border-bottom:1px solid #bcd1d4;padding-bottom:16px}}small{{color:#476777}}h1{{margin-bottom:4px}}input,button,.btn{{font:inherit;padding:10px 16px;border-radius:7px;border:1px solid #bcd1d4}}input{{width:min(65%,650px)}}button,.btn{{background:#096865;color:white;text-decoration:none;cursor:pointer}}section{{justify-content:space-between;margin:18px 0}}div{{overflow:auto;max-height:58vh;border-radius:10px}}table{{width:100%;background:white;border-collapse:collapse;font-size:14px}}td,th{{text-align:left;padding:12px}}th{{position:sticky;top:0;color:white;background:#193951}}tr:nth-child(even){{background:#f7fafb}}td:nth-child(4){{font-weight:bold;color:#096865}}
+</style>
+<nav><b>Study Explorer</b><a href="/">Dashboard</a><a href="/?view=stats">Latest</a><a href="/?view=stats&scope=history">History</a><a href="/?view=reports">ICMR reports ({total})</a><small>{status}</small></nav>
+<h1>{title}</h1><p>{example}</p>
+<form><input type=hidden name=scope value="{scope}"><input type=hidden name=view value="{view}"><input aria-label="Keywords" name=q value="{query}" placeholder="Search by keyword" maxlength=160> <button>Search</button></form>
+<section><b>{count} results</b>{export}</section>
+<div><table><thead><tr>{columns}</tr></thead><tbody>{body}</tbody></table></div>
+<p>{note}</p><small>Independent research tool · Historical data · No personal medical advice</small>

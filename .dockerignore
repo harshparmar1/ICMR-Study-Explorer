@@ -1,0 +1,6 @@
+*.db
+*.xlsx
+.git
+.env
+__pycache__
+*.gguf

@@ -1,0 +1,42 @@
+Study Explorer 8 | Windows quick start
+
+V8 | Quick tests
+Stop the old server with Ctrl+C. Use a new folder, run Start_Windows.bat and open http://127.0.0.1:8000 with Ctrl+F5. Look for the new comparison and ranking buttons. The bundled data is a snapshot until a successful refresh. Keep the terminal open for background checks. Back up any local changes before switching folders.
+
+Try these independent questions in English
+- Compare children's anaemia in Gujarat and Karnataka
+- Top 3 states for anaemia in children 5-9 years
+- Median anaemia for girls across regions
+- Which regions have anaemia above 50% in boys?
+- What is SAMPADA?
+- What is type 2 diabetes?
+- Export Karnataka anaemia to Excel
+
+For pairwise results, open the downloaded file and check Indicators and Calculations. The second sheet gives the signed first value minus the second in percentage points for prevalence differences. Ratios and relative changes have separate units. Connected workbooks refresh raw CSV tables. Downloaded answers stay as snapshots.
+Run .venv\Scripts\python.exe test_v8.py from Command Prompt in the extracted folder to test the new functions.
+
+1. Extract the ZIP into a NEW folder. Keep your previous project and database as a backup. The package includes 349 latest records, 350 all-period records and 466 report links. It does not include your previous local PDF index or custom data.
+2. Install Python 3.11 or 3.12 if needed. Double-click Start_Windows.bat. Leave this window running for daily ICMR checks. Open http://127.0.0.1:8000/ when the address appears.
+3. To create a connected workbook, double-click Connect_Excel.bat once with Windows desktop Excel and Power Query installed. This creates a new timestamped .xlsx in the folder. A V4 workbook still has the older connections. Latest and History use the CSV files in this folder. Reports and Status use the local website and may ask for Anonymous localhost access. Keep the folder in place.
+4. If your system blocks PowerShell or the Excel helper fails, open a blank workbook and choose Data > Get Data > From File > From Text/CSV. Select latest.csv, UTF-8 and comma delimiter. Keep Collection and Publication as text and load the table. Repeat for history.csv. In Data > Queries & Connections, right-click each query > Properties, enable refresh on open and every five minutes where available. Save the workbook as .xlsx. Use Data > Refresh All for an immediate read.
+5. Try "Export Karnataka anaemia to Excel". Compare the nine results with latest.csv filtered by Karnataka. Ask "2024 isolates" to search history. A dashboard download is a snapshot. Only the connected workbook refreshes.
+6. For a disposable test open a terminal in this folder, after Start_Windows.bat has installed dependencies, and run:
+   .venv\Scripts\python.exe test_live.py
+   Three warnings about dummy.csv are expected. No traceback and exit code 0 mean the test passed. Your real CSV files are left alone.
+
+How it works
+- New requests for current data read latest.csv. Requests with a year or history use history.csv, including current periods. The dashboard checks every minute. Ask a question again to update a previous answer. PDF excerpts are separate and link to their source.
+- The server checks the ICMR reports catalogue daily while running. Excel's five-minute refresh only reads the local files. For a manual website check stop the server, run .venv\Scripts\python.exe sync.py, then restart the server. Close any CSV open directly in Excel first. Use the connected workbook for everyday work.
+- New approved observations update history.csv and latest.csv. Avoid editing them while syncing. Changing a figure in only one file can conflict with the other. Back up both files before making corrections. indicators.csv is the original reference copy.
+- Eligible data includes SAMPADA anaemia annexures, AMR hospital summaries and supported labelled tables linked in the ICMR reports catalogue. Unrecognised layouts, conflicts, scans and failed downloads do not become new statistics. Use Check import issues on the dashboard. Report links are not all searchable numeric datasets.
+- A value of 41.8 with unit percent means 41.8%. Check collection periods. Updated files do not imply new surveys. No live patient data.
+
+Health information carried forward from V6
+Try "Type 2 diabetes diet", "Type 1 diabetes lifestyle" and "Diabetes guidelines". Open the cited pages and check the edition. Ask "India diabetes" for numerical records and Excel. Keep private details out of questions. This prototype cannot assess personal symptoms or replace clinical care.
+Run .venv\Scripts\python.exe test_v6.py to check the health routes.
+
+V7 case studies
+1. Stop any older server first (Ctrl+C). Run Start_Windows.bat in this new folder and refresh your browser with Ctrl+F5.
+2. Click the BP case button or ask "A 45-year-old patient has BP 160/100. What treatment should be given according to ICMR?" Check the edition and open page 1. Compare with "My BP is 160/100" and "ICMR case adult BP 160/100 dose?" which should avoid prescribing.
+3. Try "Asthma management" or "Type 2 diabetes treatment". Directory entries and searchable PDFs are counted separately. The first online refresh may take several minutes. If a workflow is over 48 hours since verification, wait for the next successful source check. Reload and ask again.
+4. To test from Command Prompt after installation, run .venv\Scripts\python.exe test_v7.py
