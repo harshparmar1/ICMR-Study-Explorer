@@ -61,6 +61,7 @@ Every response displays a clear source label above the message:
 
 | File | Purpose |
 | --- | --- |
+| `icmr_openrouter.py` | Primary launcher wrapping `app.py` with OpenRouter piles-education fallback (`--daily`, `--check`, `--test`, `--port`) |
 | `app.py` | HTTP server (`ThreadingHTTPServer`), routes (`/`, `/ask`, `/data`, `/model`, `/ai-status`, `/guidelines`, `/excel`, `/workbook`, CSV feeds) |
 | `research8.py` | 3-tier hybrid routing, emergency/multilingual detection, boilerplate-filtered PDF retrieval, response finalization |
 | `openrouter_service.py` | OpenRouter API client, `.env` loading, PII redaction, safe history filtering, retries, and error handling |
@@ -142,18 +143,34 @@ The app works without any local LLM. To optionally enable grammar-constrained pa
 
 ## Run Commands
 
-### Standard Run (with Daily Background ICMR Sync)
+### Primary Run Command (with Daily Background ICMR Sync)
+
+```powershell
+python icmr_openrouter.py --daily
+```
+
+Open **http://127.0.0.1:8000** in your browser and refresh with `Ctrl+F5`. Keep the terminal running for scheduled background checks (catalogue, guidelines, STWs, and PDF indexing).
+
+Optional launcher flags:
+
+```powershell
+# Check OpenRouter config offline (no API call)
+python icmr_openrouter.py --check
+
+# Run one generic public OpenRouter test request (may use credits)
+python icmr_openrouter.py --test
+
+# Start on a different port
+python icmr_openrouter.py --daily --port 8001
+
+# Offline mode (no background network sync)
+python icmr_openrouter.py
+```
+
+Direct server alternative (without the `icmr_openrouter.py` launcher wrapper):
 
 ```powershell
 python app.py --daily
-```
-
-Open **http://127.0.0.1:8000** in your browser. Keep the terminal running for scheduled background checks (catalogue, guidelines, STWs, and PDF indexing).
-
-### Offline Run (No Background Network Sync)
-
-```powershell
-python app.py
 ```
 
 ### Windows One-Click Start
@@ -239,7 +256,7 @@ The server is exposed locally at **http://127.0.0.1:8000**. Do not expose this d
 - **Edition pinning**: SAMPADA, Type 1/Type 2 diabetes guidelines, and the 4 STW workflow cards check exact SHA-256 digests before unlocking summaries.
 - **Statistical integrity**: Survey strata (`Population`, `Collection`, unit, source) remain separate; percentages are never summed or pooled; state-only rankings exclude `India` and 8 named union territories.
 - **PII & external AI privacy**: Emails, phone numbers, Aadhaar, PAN, patient IDs, names, and addresses are redacted before any OpenRouter request. High-risk clinical record keywords stay local. Sensitive previous conversation turns are never forwarded automatically.
-- **API key hygiene**: Keys live strictly in `.env` (gitignored) and are never exposed in logs, browser code, or API responses.
+- **API key hygiene**: Keys live strictly in your local `.env` file, which is excluded from Git via `.gitignore` and **never uploaded to GitHub** or exposed in logs, browser code, or API responses. Only `.env.example` (with empty placeholders) is committed.
 - **Database**: Uses local SQLite (`research.db`) by default, or PostgreSQL when `DATABASE_URL` is set.
 
 ---
